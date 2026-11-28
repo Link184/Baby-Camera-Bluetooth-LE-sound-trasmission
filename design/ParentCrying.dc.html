@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera · The baby is crying</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FF8F87}
+a{color:#2A0F25}a:hover{color:#4A1B40}
+button{font-family:inherit;cursor:pointer}
+@keyframes bcAlarm{0%{transform:scale(0.55);opacity:0.5}100%{transform:scale(1);opacity:0}}
+.bc-alarm{animation:bcAlarm 1.6s ease-out infinite}
+.bc-alarm.two{animation-delay:0.53s}
+.bc-alarm.three{animation-delay:1.06s}
+@media (prefers-reduced-motion: reduce){.bc-alarm{animation:none;opacity:0.25}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 60px 24px 32px; display: flex; flex-direction: column; background: #FF8F87; color: #2A0F25; font-family: Nunito, ui-rounded, system-ui, sans-serif; overflow: hidden">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 18px; background: rgba(42,15,37,0.12); font-size: 14px; font-weight: 800">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+      Alert
+    </div>
+    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600">7F3A-C21D</div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+    <div style="position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center">
+      <div class="bc-alarm" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 3px solid #2A0F25"></div>
+      <div class="bc-alarm two" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 3px solid #2A0F25"></div>
+      <div class="bc-alarm three" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 3px solid #2A0F25"></div>
+      <div style="width: 160px; height: 160px; border-radius: 50%; background: #2A0F25; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="108" height="108" viewBox="26 26 56 56">
+          <path d="M48,39.5C47.5,34 52.5,32 54.5,35C56,37.5 53,39.5 51.2,37.8" fill="none" stroke="#FFF1E0" stroke-width="2.6" stroke-linecap="round"></path>
+          <circle cx="48" cy="56" r="17" fill="#FFF1E0"></circle>
+          <circle cx="38.5" cy="60" r="2.8" fill="#FF8F87"></circle>
+          <circle cx="57.5" cy="60" r="2.8" fill="#FF8F87"></circle>
+          <path d="M39.6,52.6L44.6,54.6M56.4,52.6L51.4,54.6" fill="none" stroke="#2A0F25" stroke-width="2" stroke-linecap="round"></path>
+          <ellipse cx="48" cy="62.6" rx="3" ry="3.6" fill="#2A0F25"></ellipse>
+          <path d="M66.52,41.53A23.5,23.5 0 0,1 66.52,70.47M72.87,39.22A30,30 0 0,1 72.87,72.78" fill="none" stroke="#FFD27A" stroke-width="3.6" stroke-linecap="round"></path>
+        </svg>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 900; letter-spacing: -0.8px; text-wrap: balance">The baby is crying</h1>
+      <p style="margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4">Sound at 78%, above your alert level of 45%</p>
+    </div>
+  </div>
+
+  <div role="img" aria-label="Sound level 78 percent, alert level 45 percent" style="position: relative; height: 14px; border-radius: 7px; background: rgba(42,15,37,0.16); margin: 0 4px 28px">
+    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 78%; border-radius: 7px; background: #2A0F25"></div>
+    <div style="position: absolute; left: 45%; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #FFF1E0; box-shadow: 0 0 0 2px #2A0F25"></div>
+  </div>
+
+  <button style="height: 64px; border-radius: 32px; border: none; background: #2A0F25; color: #FFF1E0; font-size: 18px; font-weight: 900">OK</button>
+  <a href="ParentListening.dc.html" style="margin-top: 8px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; text-decoration: none">Back to monitor</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

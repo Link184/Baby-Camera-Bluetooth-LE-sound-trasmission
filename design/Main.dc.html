@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera · Choose a role</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#110F2C}
+a{color:#FFD27A}a:hover{color:#FFE3A8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 60px 24px 32px; display: flex; flex-direction: column; background: #110F2C; color: #FFF1E0; font-family: Nunito, ui-rounded, system-ui, sans-serif; position: relative; overflow: hidden">
+  <svg aria-hidden="true" width="420" height="420" viewBox="0 0 420 420" style="position: absolute; right: -170px; top: -150px; opacity: 0.5">
+    <circle cx="210" cy="210" r="90" fill="none" stroke="#2A2660" stroke-width="2"></circle>
+    <circle cx="210" cy="210" r="140" fill="none" stroke="#221F52" stroke-width="2"></circle>
+    <circle cx="210" cy="210" r="190" fill="none" stroke="#1C1946" stroke-width="2"></circle>
+  </svg>
+
+  <div style="display: flex; align-items: center; gap: 12px; position: relative">
+    <svg role="img" aria-label="BabyCamera" width="44" height="44" viewBox="20 20 68 68" style="border-radius: 14px; flex-shrink: 0">
+      <rect x="20" y="20" width="68" height="68" fill="#5048C8"></rect>
+      <path d="M66.52,41.53A23.5,23.5 0 0,1 66.52,70.47M72.87,39.22A30,30 0 0,1 72.87,72.78" fill="none" stroke="#FFD27A" stroke-width="3.6" stroke-linecap="round"></path>
+      <path d="M48,39.5C47.5,34 52.5,32 54.5,35C56,37.5 53,39.5 51.2,37.8" fill="none" stroke="#FFF1E0" stroke-width="2.6" stroke-linecap="round"></path>
+      <circle cx="48" cy="56" r="17" fill="#FFF1E0"></circle>
+      <circle cx="39" cy="60.5" r="2.6" fill="#FF9AA8" fill-opacity="0.7"></circle>
+      <circle cx="57" cy="60.5" r="2.6" fill="#FF9AA8" fill-opacity="0.7"></circle>
+      <path d="M45.32,55.03A3,3 0 0,1 39.68,55.03M56.32,55.03A3,3 0 0,1 50.68,55.03M50.46,62.22A3,3 0 0,1 45.54,62.22" fill="none" stroke="#352A94" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <div style="font-size: 21px; font-weight: 800; letter-spacing: -0.2px; flex-grow: 1">BabyCamera</div>
+    <button aria-label="Link test" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(255,241,224,0.14); background: #1B1842; color: #B8B2DA; display: flex; align-items: center; justify-content: center; padding: 0">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12v9M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0"></path><circle cx="12" cy="11.5" r="1.2"></circle></svg>
+    </button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 44px; position: relative">
+    <h1 style="margin: 0; font-size: 34px; line-height: 1.08; font-weight: 900; letter-spacing: -0.6px; text-wrap: balance">Which phone is this?</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #B8B2DA; text-wrap: pretty">One phone stays with the baby, the others listen. You can switch while the monitor is stopped.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px">
+    <button aria-pressed="{{ isBaby }}" onClick="{{ pickBaby }}" style="position: relative; text-align: left; border-radius: 24px; padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 14px; color: #FFF1E0; border: 2px solid {{ babyBorder }}; background: {{ babyBg }}">
+      <div style="width: 56px; height: 56px; border-radius: 28px; background: #2D2866; display: flex; align-items: center; justify-content: center; color: #FFD27A">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 22px; font-weight: 800">Baby</div>
+        <div style="font-size: 14px; line-height: 1.35; color: #B8B2DA">Stays next to the baby and listens</div>
+      </div>
+      <sc-if value="{{ isBaby }}" hint-placeholder-val="{{ true }}">
+        <div style="position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 13px; background: #FFD27A; color: #1E1A4A; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </div>
+      </sc-if>
+    </button>
+    <button aria-pressed="{{ isParent }}" onClick="{{ pickParent }}" style="position: relative; text-align: left; border-radius: 24px; padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 14px; color: #FFF1E0; border: 2px solid {{ parentBorder }}; background: {{ parentBg }}">
+      <div style="width: 56px; height: 56px; border-radius: 28px; background: #2D2866; display: flex; align-items: center; justify-content: center; color: #9D96FF">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 22px; font-weight: 800">Parent</div>
+        <div style="font-size: 14px; line-height: 1.35; color: #B8B2DA">Plays the sound and alerts you</div>
+      </div>
+      <sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 13px; background: #FFD27A; color: #1E1A4A; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </div>
+      </sc-if>
+    </button>
+  </div>
+
+  <sc-if value="{{ isBaby }}" hint-placeholder-val="{{ true }}">
+    <div style="margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <a href="AddParent.dc.html" style="height: 52px; border-radius: 26px; border: 1px solid rgba(255,241,224,0.16); background: #1B1842; color: #FFF1E0; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 14h3v3h-3zM17 17h4v4h-4"></path></svg>
+        Add a parent
+      </a>
+      <button style="height: 52px; border-radius: 26px; border: 1px solid rgba(255,241,224,0.16); background: #1B1842; color: #FFF1E0; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px">
+        Paired
+        <span style="min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 12px; background: #2D2866; color: #FFD27A; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">2</span>
+      </button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+    <div style="margin-top: 16px; border-radius: 20px; background: #1B1842; border: 1px solid rgba(255,241,224,0.10); padding: 12px 8px 12px 18px; display: flex; align-items: center; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+        <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #B8B2DA">Listens to</div>
+        <div style="font-size: 16px; font-weight: 700">Baby unit <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; color: #FFD27A">7F3A-C21D</span></div>
+      </div>
+      <a href="Scan.dc.html" style="height: 44px; padding: 0 16px; border-radius: 22px; color: #FFD27A; font-size: 15px; font-weight: 700; display: flex; align-items: center; text-decoration: none">Scan another</a>
+    </div>
+  </sc-if>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="display: flex; align-items: center; gap: 10px; color: #B8B2DA; font-size: 13px; line-height: 1.4; margin-bottom: 16px; padding: 0 6px">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+    <span>Phone to phone over Bluetooth, end-to-end encrypted. No internet, no cloud.</span>
+  </div>
+
+  <sc-if value="{{ isBaby }}" hint-placeholder-val="{{ true }}">
+    <a href="BabyListening.dc.html" style="height: 62px; border-radius: 31px; background: #FFD27A; color: #1E1A4A; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      Start listening to the baby
+    </a>
+  </sc-if>
+  <sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+    <a href="ParentListening.dc.html" style="height: 62px; border-radius: 31px; background: #FFD27A; color: #1E1A4A; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7"></path></svg>
+      Start receiving
+    </a>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { role: 'Baby' };
+  }
+  renderVals() {
+    const isBaby = this.state.role === 'Baby';
+    const on = '#FFD27A', off = 'rgba(255,241,224,0.10)';
+    return {
+      isBaby: isBaby,
+      isParent: !isBaby,
+      babyBorder: isBaby ? on : off,
+      parentBorder: isBaby ? off : on,
+      babyBg: isBaby ? '#231F55' : '#1B1842',
+      parentBg: isBaby ? '#1B1842' : '#231F55',
+      pickBaby: () => this.setState({ role: 'Baby' }),
+      pickParent: () => this.setState({ role: 'Parent' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera · Add a parent unit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#110F2C}
+a{color:#FFD27A}a:hover{color:#FFE3A8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 52px 24px 32px; display: flex; flex-direction: column; background: #110F2C; color: #FFF1E0; font-family: Nunito, ui-rounded, system-ui, sans-serif; overflow: hidden">
+
+  <div style="display: flex; align-items: center; gap: 8px; margin-left: -8px">
+    <a href="BabyListening.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; color: #FFF1E0; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 800">Add a parent unit</h1>
+  </div>
+
+  <div style="margin-top: 24px; align-self: center; background: #FFFFFF; border-radius: 28px; padding: 22px; box-shadow: 0 0 0 10px #1B1842">
+    <div role="img" aria-label="Pairing QR code" style="width: 232px; height: 232px; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); grid-template-rows: repeat(25, minmax(0, 1fr))">
+      <sc-for list="{{ cells }}" as="cell" hint-placeholder-count="625">
+        <div style="background: {{ cell.fill }}; border-radius: {{ cell.r }}"></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <div style="font-size: 18px; font-weight: 800">Baby unit <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; color: #FFD27A">7F3A-C21D</span></div>
+    <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px; background: #1B1842; font-size: 13px; font-weight: 700; color: #B8B2DA">
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+      For one phone · use within 10 minutes
+    </div>
+  </div>
+
+  <ol style="list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+    <li style="display: flex; align-items: center; gap: 14px; font-size: 15px; line-height: 1.35">
+      <span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 15px; background: #2D2866; color: #FFD27A; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center">1</span>
+      <span>On the parent phone, choose <strong>Parent</strong>.</span>
+    </li>
+    <li style="display: flex; align-items: center; gap: 14px; font-size: 15px; line-height: 1.35">
+      <span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 15px; background: #2D2866; color: #FFD27A; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center">2</span>
+      <span>Tap <strong>Scan the baby unit's QR code</strong> and point it here.</span>
+    </li>
+    <li style="display: flex; align-items: center; gap: 14px; font-size: 15px; line-height: 1.35">
+      <span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 15px; background: #2D2866; color: #FFD27A; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center">3</span>
+      <span>Start both phones. Another phone? Open this again for a new code.</span>
+    </li>
+  </ol>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 18px; background: #1B1842; color: #B8B2DA; font-size: 13px; line-height: 1.45; margin-bottom: 16px">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF9AA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+    <span>Don't share a photo of this code: it holds the key to listen.</span>
+  </div>
+
+  <a href="BabyListening.dc.html" style="height: 58px; border-radius: 29px; background: #FFD27A; color: #1E1A4A; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none">Done</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // An illustrative pattern, not a real code: the app draws the real one.
+    const n = 25, cells = [];
+    let seed = 184;
+    const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const finder = (x, y) => {
+      const spots = [[0, 0], [n - 7, 0], [0, n - 7]];
+      for (const [fx, fy] of spots) {
+        const dx = x - fx, dy = y - fy;
+        if (dx >= -1 && dx <= 7 && dy >= -1 && dy <= 7) {
+          if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return 0;
+          if (dx === 0 || dy === 0 || dx === 6 || dy === 6) return 1;
+          if (dx === 1 || dy === 1 || dx === 5 || dy === 5) return 0;
+          return 1;
+        }
+      }
+      return -1;
+    };
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const f = finder(x, y);
+        const on = f === -1 ? rand() > 0.52 : f === 1;
+        cells.push({ fill: on ? '#1E1A4A' : 'transparent', r: f === -1 ? '2px' : '0' });
+      }
+    }
+    return { cells: cells };
+  }
+}
+</script>
+</body>
+</html>

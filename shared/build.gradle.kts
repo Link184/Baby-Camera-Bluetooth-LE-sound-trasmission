@@ -13,6 +13,15 @@ kotlin {
 
         // Runs commonTest on this computer's JVM: ./gradlew :shared:testAndroidHostTest
         withHostTest {}
+
+        // Renders each screen on a device or emulator and saves screenshots:
+        // ./gradlew :shared:connectedAndroidDeviceTest
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+
+        // The fonts in composeResources
+        androidResources.enable = true
     }
 
     listOf(
@@ -31,6 +40,8 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources) // the fonts
+            implementation(libs.compose.ui.tooling.preview)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kscan) // scans the baby unit's QR code
             implementation(libs.qrose) // draws it
@@ -48,5 +59,20 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.junit)
+            implementation(libs.compose.ui.test.junit4)
+            implementation(libs.compose.ui.test.manifest)
+        }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.link184.babycamera.resources"
+}
+
+dependencies {
+    // Renders the @Preview screens in Android Studio, without shipping in the app
+    "androidRuntimeClasspath"(libs.compose.ui.tooling)
 }

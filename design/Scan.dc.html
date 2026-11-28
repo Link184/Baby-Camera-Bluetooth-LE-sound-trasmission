@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera · Scan the baby unit's QR code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07061A}
+a{color:#FFD27A}a:hover{color:#FFE3A8}
+button{font-family:inherit;cursor:pointer}
+@keyframes bcScan{0%{transform:translateY(0)}50%{transform:translateY(212px)}100%{transform:translateY(0)}}
+.bc-scanline{animation:bcScan 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.bc-scanline{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; background: #07061A; color: #FFF1E0; font-family: Nunito, ui-rounded, system-ui, sans-serif; overflow: hidden">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; background-color: #0C0B22; background-image: repeating-linear-gradient(45deg, rgba(255,241,224,0.025) 0 12px, transparent 12px 24px)"></div>
+  <div style="position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #8F89B8">Camera preview</div>
+
+  <div style="position: absolute; left: 16px; right: 24px; top: 52px; display: flex; align-items: center; gap: 8px">
+    <a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(17,15,44,0.72); color: #FFF1E0; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 18px; font-weight: 800">Scan the baby unit's code</h1>
+  </div>
+
+  <div style="position: absolute; left: 75px; top: 236px; width: 240px; height: 240px">
+    <div style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-left: 5px solid #FFD27A; border-top: 5px solid #FFD27A; border-top-left-radius: 24px"></div>
+    <div style="position: absolute; right: 0; top: 0; width: 44px; height: 44px; border-right: 5px solid #FFD27A; border-top: 5px solid #FFD27A; border-top-right-radius: 24px"></div>
+    <div style="position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border-left: 5px solid #FFD27A; border-bottom: 5px solid #FFD27A; border-bottom-left-radius: 24px"></div>
+    <div style="position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; border-right: 5px solid #FFD27A; border-bottom: 5px solid #FFD27A; border-bottom-right-radius: 24px"></div>
+    <div class="bc-scanline" aria-hidden="true" style="position: absolute; left: 20px; right: 20px; top: 14px; height: 2px; border-radius: 1px; background: #FFD27A; box-shadow: 0 0 12px 2px rgba(255,210,122,0.55)"></div>
+  </div>
+
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 32px; background: #1B1842; padding: 24px 22px 22px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: flex-start; gap: 14px">
+      <div style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 24px; background: #2D2866; color: #FFD27A; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 14h3v3h-3zM17 17h4v4h-4"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 17px; font-weight: 800">Point at the baby phone</div>
+        <div style="font-size: 14px; line-height: 1.45; color: #B8B2DA">On the baby unit, tap <strong style="color: #FFF1E0">Add a parent unit</strong> and hold this camera over the code.</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #231F55; font-size: 13px; line-height: 1.4; color: #B8B2DA">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9D96FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      <span>Pairs once. After that the phones find each other by themselves.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

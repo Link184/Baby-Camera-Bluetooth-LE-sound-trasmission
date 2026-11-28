@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera watch · Crying</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:transparent}
+a{color:#2A0F25}a:hover{color:#4A1B40}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 320px; height: 320px; border-radius: 50%; position: relative; background: #FF8F87; color: #2A0F25; font-family: Nunito, ui-rounded, system-ui, sans-serif; overflow: hidden">
+  <svg role="img" aria-label="Sound level 78 percent" width="320" height="320" viewBox="0 0 320 320" style="position: absolute; inset: 0">
+    <circle cx="160" cy="160" r="150" fill="none" stroke="rgba(42,15,37,0.16)" stroke-width="12"></circle>
+    <circle cx="160" cy="160" r="150" fill="none" stroke="#2A0F25" stroke-width="12" stroke-linecap="round" stroke-dasharray="735.1 942.5" transform="rotate(-90 160 160)"></circle>
+  </svg>
+  <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+    <div style="font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.8px">Crying!</div>
+    <div style="font-size: 14px; font-weight: 700">Sound at 78%</div>
+    <div style="display: flex; gap: 8px; margin-top: 6px">
+      <button style="height: 48px; padding: 0 22px; border: none; border-radius: 24px; background: #2A0F25; color: #FFF1E0; font-size: 15px; font-weight: 900">Dismiss</button>
+      <button aria-label="Sound on" aria-pressed="true" style="width: 48px; height: 48px; padding: 0; border: none; border-radius: 24px; background: rgba(42,15,37,0.14); color: #2A0F25; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

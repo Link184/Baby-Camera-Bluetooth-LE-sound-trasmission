@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BabyCamera · Baby unit listening</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#110F2C}
+a{color:#FFD27A}a:hover{color:#FFE3A8}
+button{font-family:inherit;cursor:pointer}
+@keyframes bcPulse{0%{transform:scale(0.62);opacity:0.55}100%{transform:scale(1);opacity:0}}
+@keyframes bcBlink{0%,100%{opacity:1}50%{opacity:0.35}}
+.bc-wave{animation:bcPulse 3.2s ease-out infinite}
+.bc-wave.two{animation-delay:1.07s}
+.bc-wave.three{animation-delay:2.14s}
+.bc-dot{animation:bcBlink 2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.bc-wave,.bc-dot{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 60px 24px 32px; display: flex; flex-direction: column; background: #0D0B24; color: #FFF1E0; font-family: Nunito, ui-rounded, system-ui, sans-serif; overflow: hidden">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 18px; background: #1B1842; font-size: 14px; font-weight: 800">
+      <span class="bc-dot" style="width: 8px; height: 8px; border-radius: 4px; background: #FFD27A"></span>
+      Baby unit · listening
+    </div>
+    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; color: #B8B2DA">7F3A-C21D</div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px">
+    <div style="position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center">
+      <div class="bc-wave" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #FFD27A"></div>
+      <div class="bc-wave two" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #FFD27A"></div>
+      <div class="bc-wave three" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #FFD27A"></div>
+      <div style="width: 156px; height: 156px; border-radius: 50%; background: #1F1B4D; box-shadow: 0 0 0 14px #16133A, 0 0 0 28px #120F31; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="104" height="104" viewBox="26 26 56 56">
+          <path d="M48,39.5C47.5,34 52.5,32 54.5,35C56,37.5 53,39.5 51.2,37.8" fill="none" stroke="#FFF1E0" stroke-width="2.6" stroke-linecap="round"></path>
+          <circle cx="48" cy="56" r="17" fill="#FFF1E0"></circle>
+          <circle cx="39" cy="60.5" r="2.6" fill="#FF9AA8" fill-opacity="0.7"></circle>
+          <circle cx="57" cy="60.5" r="2.6" fill="#FF9AA8" fill-opacity="0.7"></circle>
+          <path d="M45.32,55.03A3,3 0 0,1 39.68,55.03M56.32,55.03A3,3 0 0,1 50.68,55.03M50.46,62.22A3,3 0 0,1 45.54,62.22" fill="none" stroke="#352A94" stroke-width="2" stroke-linecap="round"></path>
+          <path d="M66.52,41.53A23.5,23.5 0 0,1 66.52,70.47M72.87,39.22A30,30 0 0,1 72.87,72.78" fill="none" stroke="#FFD27A" stroke-width="3.6" stroke-linecap="round"></path>
+        </svg>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+      <div style="font-size: 30px; font-weight: 900; letter-spacing: -0.4px">All quiet</div>
+      <div style="font-size: 15px; color: #B8B2DA">Sound level 12%</div>
+    </div>
+  </div>
+
+  <div style="border-radius: 24px; background: #1B1842; border: 1px solid rgba(255,241,224,0.08); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+      <div style="font-size: 16px; font-weight: 800">Parents listening</div>
+      <div style="font-size: 14px; font-weight: 700; color: #B8B2DA"><span style="color: #FFD27A">2</span> of 4</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <div style="height: 64px; border-radius: 16px; background: #2D2866; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #9D96FF">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M11 18.5h2"></path></svg>
+        <div style="font-size: 12px; font-weight: 700; color: #FFF1E0">Pixel 8</div>
+      </div>
+      <div style="height: 64px; border-radius: 16px; background: #2D2866; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #9D96FF">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M11 18.5h2"></path></svg>
+        <div style="font-size: 12px; font-weight: 700; color: #FFF1E0">iPhone</div>
+      </div>
+      <div style="height: 64px; border-radius: 16px; border: 1.5px dashed rgba(255,241,224,0.18); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #8F89B8">Free</div>
+      <div style="height: 64px; border-radius: 16px; border: 1.5px dashed rgba(255,241,224,0.18); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #8F89B8">Free</div>
+    </div>
+    <a href="AddParent.dc.html" style="height: 48px; border-radius: 24px; background: #2D2866; color: #FFD27A; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+      Add a parent unit
+    </a>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #B8B2DA; font-size: 13px; margin: 18px 0 14px">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+    Keeps working with the screen off
+  </div>
+
+  <a href="Main.dc.html" style="height: 56px; border-radius: 28px; border: 1.5px solid rgba(255,241,224,0.22); color: #FFF1E0; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none">
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>
+    Stop
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

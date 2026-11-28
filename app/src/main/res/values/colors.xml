@@ -9,4 +9,6 @@
     <color name="white">#FFFFFFFF</color>
     <!-- Icon background indigo; tints the notification icon and header. -->
     <color name="notification_accent">#FF5048C8</color>
+    <!-- Behind the Compose UI before it draws: the theme's background, see BabyCameraTheme. -->
+    <color name="window_background">#FF110F2C</color>
 </resources>

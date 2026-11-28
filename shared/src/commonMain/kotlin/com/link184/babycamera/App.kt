@@ -2,7 +2,6 @@ package com.link184.babycamera
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +31,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +51,8 @@ import com.link184.babycamera.link.PairingCode
 import com.link184.babycamera.link.Peer
 import com.link184.babycamera.security.PairedParent
 import com.link184.babycamera.security.Pairings
+import com.link184.babycamera.ui.BabyCameraTheme
+import com.link184.babycamera.ui.SetupScreen
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import org.ncgroup.kscan.BarcodeFormat
 import org.ncgroup.kscan.BarcodeResult
@@ -66,115 +63,129 @@ private enum class Screen { Monitor, LinkTest, ScanBabyUnit }
 @Composable
 fun App(controller: MonitorController, cameraPermission: CameraPermission) {
     var screen by remember { mutableStateOf(Screen.Monitor) }
-    // Follows the phone's dark mode setting, and switches live when it changes.
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.safeDrawingPadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val back = { screen = Screen.Monitor }
-                when (screen) {
-                    Screen.Monitor -> MonitorScreen(
-                        controller,
-                        onScan = { screen = Screen.ScanBabyUnit },
-                        onLinkTest = { screen = Screen.LinkTest },
-                    )
-                    Screen.LinkTest -> LinkTestScreen(controller, onBack = back)
-                    Screen.ScanBabyUnit -> ScanScreen(cameraPermission, onScanned = controller::pairWith, onDone = back)
+    BabyCameraTheme {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            val back = { screen = Screen.Monitor }
+            when (screen) {
+                Screen.Monitor -> MonitorScreen(
+                    controller,
+                    onScan = { screen = Screen.ScanBabyUnit },
+                    onLinkTest = { screen = Screen.LinkTest },
+                )
+                Screen.LinkTest -> PlainScreen { LinkTestScreen(controller, onBack = back) }
+                Screen.ScanBabyUnit -> PlainScreen {
+                    ScanScreen(cameraPermission, onScanned = controller::pairWith, onDone = back)
                 }
             }
         }
     }
 }
 
+/** A padded column, for the screens without a design of their own. */
 @Composable
-private fun ColumnScope.MonitorScreen(
+private fun PlainScreen(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.safeDrawingPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun MonitorScreen(
     controller: MonitorController,
     onScan: () -> Unit,
     onLinkTest: () -> Unit,
 ) {
-    val chosenRole = controller.chosenRole
-    val onChooseRole = controller::chooseRole
-    val state by controller.state.collectAsState()
     var showQrCode by remember { mutableStateOf(false) }
     var showParents by remember { mutableStateOf(false) }
     val babyUnit by controller.pairings.babyUnit.collectAsState()
     val parents by controller.pairings.parents.collectAsState()
     val running = controller.session
-    val role = running?.role ?: chosenRole
 
-    Text("BabyCamera", style = MaterialTheme.typography.headlineSmall)
-
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RoleCard(
-            title = "Baby",
-            description = "Stays next to the baby and listens",
-            selected = role == MonitorRole.Baby,
-            enabled = running == null,
-            onClick = { onChooseRole(MonitorRole.Baby) },
-            modifier = Modifier.weight(1f),
+    if (running == null) {
+        SetupScreen(
+            role = controller.chosenRole,
+            babyUnitId = babyUnit?.unitId,
+            pairedParents = parents.count { it.confirmed },
+            startError = controller.startError,
+            onChooseRole = controller::chooseRole,
+            onAddParent = { showQrCode = true },
+            onShowParents = { showParents = true },
+            onScan = onScan,
+            onStart = { controller.start(controller.chosenRole) },
+            onLinkTest = onLinkTest,
         )
-        RoleCard(
-            title = "Parent",
-            description = "Plays the sound and alerts you",
-            selected = role == MonitorRole.Parent,
-            enabled = running == null,
-            onClick = { onChooseRole(MonitorRole.Parent) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-
-    when (role) {
-        MonitorRole.Baby -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showQrCode = true }, modifier = Modifier.weight(1f)) { Text("Add a parent unit") }
-            OutlinedButton(onClick = { showParents = true }, modifier = Modifier.weight(1f)) {
-                Text("Paired (${parents.count { it.confirmed }})")
-            }
+    } else {
+        PlainScreen {
+            RunningScreen(
+                controller,
+                running.role,
+                babyUnitId = babyUnit?.unitId,
+                pairedParents = parents.count { it.confirmed },
+                onAddParent = { showQrCode = true },
+                onShowParents = { showParents = true },
+                onLinkTest = onLinkTest,
+            )
         }
-        MonitorRole.Parent -> PairedUnitLine(babyUnit?.unitId, enabled = running == null, onScan = onScan)
     }
+
     if (showQrCode) {
         // A new key each time the dialog opens: one code per parent phone.
         val code = remember { controller.newParentCode() }
         PairingQrDialog(code, controller.pairings.ownUnitId, onDismiss = { showQrCode = false })
     }
     if (showParents) PairedParentsDialog(parents, onRemove = controller::removeParent, onDismiss = { showParents = false })
+}
 
-    if (running == null) {
-        Button(
-            onClick = { controller.start(chosenRole) },
-            enabled = chosenRole == MonitorRole.Baby || babyUnit != null,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(if (chosenRole == MonitorRole.Baby) "Start listening to the baby" else "Start receiving")
+/** The monitor while it runs. */
+@Composable
+private fun ColumnScope.RunningScreen(
+    controller: MonitorController,
+    role: MonitorRole,
+    babyUnitId: String?,
+    pairedParents: Int,
+    onAddParent: () -> Unit,
+    onShowParents: () -> Unit,
+    onLinkTest: () -> Unit,
+) {
+    val state by controller.state.collectAsState()
+
+    Text("BabyCamera", style = MaterialTheme.typography.headlineSmall)
+
+    when (role) {
+        MonitorRole.Baby -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onAddParent, modifier = Modifier.weight(1f)) { Text("Add a parent unit") }
+            OutlinedButton(onClick = onShowParents, modifier = Modifier.weight(1f)) {
+                Text("Paired ($pairedParents)")
+            }
         }
-        controller.startError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    } else {
-        OutlinedButton(onClick = controller::stop, modifier = Modifier.fillMaxWidth()) { Text("Stop") }
-        StatusLine(state, reconnecting = true)
-        if (role == MonitorRole.Baby) {
-            val listening = (state as? LinkState.Connected)?.peers?.size ?: 0
-            Text(
-                if (listening < MAX_LISTENERS) {
-                    "Parent units listening: $listening of $MAX_LISTENERS. Tap \"Add a parent unit\" to add another."
-                } else {
-                    "Parent units listening: $listening of $MAX_LISTENERS (full)."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        MonitorRole.Parent -> babyUnitId?.let {
+            Text("Baby unit ${PairingCode.shortName(it)}", style = MaterialTheme.typography.bodyMedium)
         }
+    }
+
+    OutlinedButton(onClick = controller::stop, modifier = Modifier.fillMaxWidth()) { Text("Stop") }
+    StatusLine(state, reconnecting = true)
+    if (role == MonitorRole.Baby) {
+        val listening = (state as? LinkState.Connected)?.peers?.size ?: 0
         Text(
-            "Keeps working with the screen off or another app open.",
-            style = MaterialTheme.typography.bodySmall,
+            if (listening < MAX_LISTENERS) {
+                "Parent units listening: $listening of $MAX_LISTENERS. Tap \"Add a parent unit\" to add another."
+            } else {
+                "Parent units listening: $listening of $MAX_LISTENERS (full)."
+            },
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
+    Text(
+        "Keeps working with the screen off or another app open.",
+        style = MaterialTheme.typography.bodySmall,
+    )
 
     if (controller.crying) CryingBanner(onDismiss = controller::dismissAlert)
 
-    if (running != null) {
-        LevelMeter(controller.level, threshold = if (role == MonitorRole.Parent) controller.threshold else null)
-    }
+    LevelMeter(controller.level, threshold = if (role == MonitorRole.Parent) controller.threshold else null)
     if (role == MonitorRole.Parent) {
         Text(
             "Alert me when the sound stays above ${percent(controller.threshold)} for about a second",
@@ -186,29 +197,6 @@ private fun ColumnScope.MonitorScreen(
     Spacer(Modifier.weight(1f))
     TextButton(onClick = onLinkTest, modifier = Modifier.align(Alignment.CenterHorizontally)) {
         Text("Link test")
-    }
-}
-
-/** On the parent unit: which baby unit it listens to, and how to (re)scan it. */
-@Composable
-private fun PairedUnitLine(unitId: String?, enabled: Boolean, onScan: () -> Unit) {
-    if (unitId == null) {
-        Text(
-            "First, scan the QR code on the baby unit: on that phone choose Baby and tap \"Add a parent unit\".",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Button(onClick = onScan, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text("Scan the baby unit's QR code")
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Baby unit ${PairingCode.shortName(unitId)}",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onScan, enabled = enabled) { Text("Scan another") }
-        }
     }
 }
 
@@ -311,28 +299,6 @@ private fun ColumnScope.ScanScreen(cameraPermission: CameraPermission, onScanned
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RoleCard(
-    title: String,
-    description: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = if (selected) {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    } else {
-        CardDefaults.cardColors()
-    }
-    Card(onClick = onClick, enabled = enabled, colors = colors, modifier = modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(description, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
