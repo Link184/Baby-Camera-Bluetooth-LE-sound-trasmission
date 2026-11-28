@@ -275,6 +275,15 @@ class MonitorControllerTest {
     }
 
     @Test
+    fun chosenRoleIsKept() = runTest {
+        val phone = Phone(this)
+        assertEquals(MonitorRole.Parent, phone.controller.chosenRole)
+        phone.controller.chooseRole(MonitorRole.Baby)
+
+        assertEquals(MonitorRole.Baby, Phone(this, phone.system).controller.chosenRole)
+    }
+
+    @Test
     fun parentUnitReconnectsTwoSecondsAfterALoss() = runTest {
         val phone = startedParent()
         phone.link.join(babyUnit)

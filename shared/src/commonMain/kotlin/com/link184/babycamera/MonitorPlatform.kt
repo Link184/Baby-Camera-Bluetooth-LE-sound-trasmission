@@ -43,6 +43,11 @@ interface MonitorSystem {
     fun loadThreshold(): Float?
 
     fun saveThreshold(value: Float)
+
+    /** The role last chosen on this phone, or null if none was yet. */
+    fun loadRole(): MonitorRole?
+
+    fun saveRole(role: MonitorRole)
 }
 
 /** Asks for the camera, which only the parent unit needs, to scan the baby unit's QR code. */

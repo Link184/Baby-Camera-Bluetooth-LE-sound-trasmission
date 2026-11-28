@@ -182,4 +182,12 @@ class FakeSystem : MonitorSystem {
     override fun saveThreshold(value: Float) {
         threshold = value
     }
+
+    var role: MonitorRole? = null
+
+    override fun loadRole(): MonitorRole? = role
+
+    override fun saveRole(role: MonitorRole) {
+        this.role = role
+    }
 }

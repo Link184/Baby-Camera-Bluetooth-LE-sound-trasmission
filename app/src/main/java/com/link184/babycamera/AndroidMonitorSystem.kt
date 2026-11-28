@@ -97,6 +97,13 @@ class AndroidMonitorSystem(private val context: Context) : MonitorSystem {
         prefs.edit { putFloat(KEY_THRESHOLD, value) }
     }
 
+    override fun loadRole(): MonitorRole? =
+        prefs.getString(KEY_ROLE, null)?.let { name -> MonitorRole.entries.firstOrNull { it.name == name } }
+
+    override fun saveRole(role: MonitorRole) {
+        prefs.edit { putString(KEY_ROLE, role.name) }
+    }
+
     fun runningNotification(): Notification {
         val title = when (role) {
             MonitorRole.Baby -> "Baby unit is listening"
@@ -166,6 +173,7 @@ class AndroidMonitorSystem(private val context: Context) : MonitorSystem {
         private const val CHANNEL_RUNNING = "running"
         private const val CHANNEL_CRYING = "crying"
         private const val KEY_THRESHOLD = "threshold"
+        private const val KEY_ROLE = "role"
         private const val TAG = "BabyCamMonitor"
 
         /** About 6 seconds: three long buzzes and a longer one. */

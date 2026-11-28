@@ -66,7 +66,6 @@ private enum class Screen { Monitor, LinkTest, ScanBabyUnit }
 @Composable
 fun App(controller: MonitorController, cameraPermission: CameraPermission) {
     var screen by remember { mutableStateOf(Screen.Monitor) }
-    var chosenRole by remember { mutableStateOf(MonitorRole.Parent) }
     // Follows the phone's dark mode setting, and switches live when it changes.
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
@@ -78,8 +77,6 @@ fun App(controller: MonitorController, cameraPermission: CameraPermission) {
                 when (screen) {
                     Screen.Monitor -> MonitorScreen(
                         controller,
-                        chosenRole = chosenRole,
-                        onChooseRole = { chosenRole = it },
                         onScan = { screen = Screen.ScanBabyUnit },
                         onLinkTest = { screen = Screen.LinkTest },
                     )
@@ -94,11 +91,11 @@ fun App(controller: MonitorController, cameraPermission: CameraPermission) {
 @Composable
 private fun ColumnScope.MonitorScreen(
     controller: MonitorController,
-    chosenRole: MonitorRole,
-    onChooseRole: (MonitorRole) -> Unit,
     onScan: () -> Unit,
     onLinkTest: () -> Unit,
 ) {
+    val chosenRole = controller.chosenRole
+    val onChooseRole = controller::chooseRole
     val state by controller.state.collectAsState()
     var showQrCode by remember { mutableStateOf(false) }
     var showParents by remember { mutableStateOf(false) }

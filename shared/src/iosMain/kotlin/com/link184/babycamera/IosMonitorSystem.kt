@@ -74,9 +74,17 @@ class IosMonitorSystem : MonitorSystem {
         defaults.setFloat(value, forKey = KEY_THRESHOLD)
     }
 
+    override fun loadRole(): MonitorRole? =
+        defaults.stringForKey(KEY_ROLE)?.let { name -> MonitorRole.entries.firstOrNull { it.name == name } }
+
+    override fun saveRole(role: MonitorRole) {
+        defaults.setObject(role.name, forKey = KEY_ROLE)
+    }
+
     private companion object {
         const val ALERT_ID = "crying"
         const val KEY_THRESHOLD = "threshold"
+        const val KEY_ROLE = "role"
         const val VIBRATIONS = 6
     }
 }

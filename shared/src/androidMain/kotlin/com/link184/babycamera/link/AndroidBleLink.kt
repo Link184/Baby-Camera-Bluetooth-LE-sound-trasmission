@@ -254,6 +254,10 @@ class AndroidBleLink(context: Context) : PeerLink {
         private var gatt: BluetoothGatt? = null
         private var psmReceived = false
 
+        /** Joiner: the connection's receive radio mode, as last reported. */
+        private var rxPhy = BluetoothDevice.PHY_LE_1M
+        private var rssiReadings = 0
+
         /** Joiner in [RangeMode.BySignal]: when to switch the connection's radio mode. */
         private val chooser = if (range == RangeMode.BySignal && role == Role.Join) RadioModeChooser() else null
 
@@ -529,6 +533,7 @@ class AndroidBleLink(context: Context) : PeerLink {
             if (!active || gatt != null) return
             stopScan()
             val onCoded = result.primaryPhy == BluetoothDevice.PHY_LE_CODED
+            rxPhy = if (onCoded) BluetoothDevice.PHY_LE_CODED else BluetoothDevice.PHY_LE_1M
             log("Found host ${result.device.address}: signal ${result.rssi} dBm, radio mode ${phyName(result.primaryPhy)}")
             _rssi.value = result.rssi
             _state.value = LinkState.Working("Connecting")
@@ -551,6 +556,8 @@ class AndroidBleLink(context: Context) : PeerLink {
                     return fail("Bluetooth link lost (GATT status $status)")
                 }
                 log("GATT connected (status $status)")
+                // The mode it connected with, in case the radio never answers readPhy().
+                onModeReported(rxPhy)
                 g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
                 if (range == RangeMode.LongRangeOnly) requestMode(g, RadioMode.LongRange)
                 g.readPhy()
@@ -582,6 +589,7 @@ class AndroidBleLink(context: Context) : PeerLink {
             override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
                 if (!active || status != BluetoothGatt.GATT_SUCCESS) return
                 _rssi.value = rssi
+                if (rssiReadings++ % SIGNAL_LOG_EVERY == 0) log("Signal $rssi dBm, ${phyName(rxPhy)}")
                 val chooser = chooser ?: return
                 val couldUseLongRange = chooser.longRangeAvailable
                 val switchTo = chooser.onRssi(rssi, SystemClock.elapsedRealtime())
@@ -628,6 +636,7 @@ class AndroidBleLink(context: Context) : PeerLink {
         }
 
         private fun onModeReported(rxPhy: Int) {
+            this.rxPhy = rxPhy
             val chooser = chooser ?: return
             val couldUseLongRange = chooser.longRangeAvailable
             chooser.onModeReported(
@@ -733,6 +742,9 @@ class AndroidBleLink(context: Context) : PeerLink {
 
         /** Per-peer send queue; broadcast frames beyond it are dropped for that peer only. */
         const val OUTGOING_QUEUE_FRAMES = 16
+
+        /** The joiner logs the signal every this many readings (one a second). */
+        const val SIGNAL_LOG_EVERY = 10
 
         fun phyName(phy: Int) = when (phy) {
             BluetoothDevice.PHY_LE_1M -> "normal (1M)"

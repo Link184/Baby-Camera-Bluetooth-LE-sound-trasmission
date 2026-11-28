@@ -102,6 +102,10 @@ class MonitorController(
     /** The parent unit alerts when [level] stays above this. */
     var threshold by mutableFloatStateOf(system.loadThreshold() ?: DEFAULT_THRESHOLD)
         private set
+
+    /** The role picked on the main screen, kept for the next launch; the one [start] is usually given. */
+    var chosenRole by mutableStateOf(system.loadRole() ?: MonitorRole.Parent)
+        private set
     var crying by mutableStateOf(false)
         private set
     var startError by mutableStateOf<String?>(null)
@@ -237,6 +241,11 @@ class MonitorController(
     fun updateThreshold(value: Float) {
         threshold = value
         system.saveThreshold(value)
+    }
+
+    fun chooseRole(role: MonitorRole) {
+        chosenRole = role
+        system.saveRole(role)
     }
 
     fun dismissAlert() {
