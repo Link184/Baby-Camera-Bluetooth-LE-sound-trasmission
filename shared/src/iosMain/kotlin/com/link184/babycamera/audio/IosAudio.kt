@@ -15,6 +15,8 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionCategoryRecord
 import platform.AVFAudio.AVAudioSessionModeMeasurement
 import platform.AVFAudio.setActive
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 /**
  * Microphone through AVAudioEngine. Runs in the background thanks to the "audio" background mode,
@@ -62,13 +64,26 @@ class IosAudioInput : AudioInput {
     }
 }
 
-/** Speaker through an AVAudioPlayerNode; the engine's mixer converts 8 kHz to the hardware rate. */
+/**
+ * Speaker through an AVAudioPlayerNode; the engine's mixer converts 8 kHz to the hardware rate.
+ * Sound that would put more than [MAX_QUEUED_MS] in the player's queue is dropped, so sound held
+ * up by the Bluetooth link and arriving in a burst doesn't leave it behind for good. Used from the
+ * main thread.
+ */
 @OptIn(ExperimentalForeignApi::class)
 class IosAudioOutput : AudioOutput {
 
     private var engine: AVAudioEngine? = null
     private var player: AVAudioPlayerNode? = null
     private var format: AVAudioFormat? = null
+
+    /** Frames scheduled and not played yet; one per start, so a stopped player's buffers don't count. */
+    private var queue = Queued()
+    private var maxQueued = 0
+
+    private class Queued {
+        var frames = 0
+    }
 
     override fun start(sampleRate: Int): String? {
         stop()
@@ -89,6 +104,8 @@ class IosAudioOutput : AudioOutput {
         engine.prepare()
         if (!engine.startAndReturnError(null)) return "Cannot start the speaker"
         player.play()
+        queue = Queued()
+        maxQueued = sampleRate * MAX_QUEUED_MS / 1_000
         this.engine = engine
         this.player = player
         this.format = format
@@ -98,11 +115,17 @@ class IosAudioOutput : AudioOutput {
     override fun write(samples: ShortArray) {
         val player = player ?: return
         val format = format ?: return
-        val buffer = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = samples.size.toUInt())
-        buffer.frameLength = samples.size.toUInt()
+        val queue = queue
+        val count = minOf(samples.size, maxQueued - queue.frames)
+        if (count <= 0) return // running behind: drop this bit to catch up
+        val buffer = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = count.toUInt())
+        buffer.frameLength = count.toUInt()
         val out = buffer.floatChannelData?.get(0) ?: return
-        for (i in samples.indices) out[i] = samples[i] / 32768f
-        player.scheduleBuffer(buffer, completionHandler = null)
+        for (i in 0 until count) out[i] = samples[i] / 32768f
+        queue.frames += count
+        player.scheduleBuffer(buffer) {
+            dispatch_async(dispatch_get_main_queue()) { queue.frames -= count }
+        }
     }
 
     override fun stop() {
@@ -111,5 +134,10 @@ class IosAudioOutput : AudioOutput {
         player = null
         engine = null
         format = null
+    }
+
+    private companion object {
+        /** The most sound queued for the speaker, so the most it can fall behind the baby unit. */
+        const val MAX_QUEUED_MS = 300
     }
 }

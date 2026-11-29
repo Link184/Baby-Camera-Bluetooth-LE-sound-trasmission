@@ -8,8 +8,7 @@ import kotlin.math.sin
 /**
  * What the parent unit plays when it suddenly loses the baby unit: a falling two-note chime, twice,
  * about a second at [AUDIO_SAMPLE_RATE]. It sounds nothing like a baby, so it isn't taken for the
- * stream. Made up here rather than loaded from a file, so both platforms play the same sound
- * through the same speaker as the baby's sound, at the same volume.
+ * stream. Made up here rather than loaded from a file, so both platforms play the same sound.
  */
 object AlertSound {
 
