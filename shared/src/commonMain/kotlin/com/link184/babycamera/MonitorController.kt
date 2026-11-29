@@ -15,6 +15,7 @@ import com.link184.babycamera.audio.AlertSound
 import com.link184.babycamera.audio.AudioPacket
 import com.link184.babycamera.audio.FrameAssembler
 import com.link184.babycamera.audio.LoudnessDetector
+import com.link184.babycamera.audio.boostForPlayback
 import com.link184.babycamera.link.Frame
 import com.link184.babycamera.link.FrameDecoder
 import com.link184.babycamera.link.LinkState
@@ -462,7 +463,7 @@ class MonitorController(
         val packet = AudioPacket.decode(payload) ?: return
         val now = nowNanos()
         level = packet.level
-        speaker.write(packet.pcm)
+        speaker.write(boostForPlayback(packet.pcm))
         onSoundPacket?.invoke(payload)
         from.audioStats.onPacket(packet.seq, now)?.let {
             audioReport = it

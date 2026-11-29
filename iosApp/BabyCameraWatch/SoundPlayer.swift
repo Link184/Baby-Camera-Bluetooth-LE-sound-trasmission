@@ -78,10 +78,25 @@ final class SoundPlayer {
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
               let channel = buffer.floatChannelData?[0] else { return nil }
         for (i, sample) in samples.enumerated() {
-            channel[i] = Float(sample) / 32768
+            channel[i] = PlaybackBoost.apply(Float(sample) / 32768)
         }
         buffer.frameLength = AVAudioFrameCount(samples.count)
         return buffer
+    }
+}
+
+/// Makes the baby's sound louder, as the iPhone app does (it is recorded quiet, without automatic
+/// gain): 18 dB, with loud cries rounded off instead of clipping. KEEP IN SYNC with
+/// boostForPlayback in shared/.../audio/AudioCodec.kt.
+enum PlaybackBoost {
+    private static let gain = Float(pow(10.0, 18.0 / 20))
+    private static let knee: Float = 0.5
+
+    static func apply(_ sample: Float) -> Float {
+        let x = sample * gain
+        let magnitude = abs(x)
+        let limited = magnitude <= knee ? magnitude : knee + (1 - knee) * tanh((magnitude - knee) / (1 - knee))
+        return x < 0 ? -limited : limited
     }
 }
 

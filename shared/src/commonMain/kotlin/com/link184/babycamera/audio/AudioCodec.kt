@@ -2,9 +2,13 @@ package com.link184.babycamera.audio
 
 import com.link184.babycamera.link.getInt
 import com.link184.babycamera.link.putInt
+import kotlin.math.abs
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /** Everything travels as 8 kHz mono: plenty for a baby monitor, and light enough for Bluetooth LE. */
 const val AUDIO_SAMPLE_RATE = 8_000
@@ -132,6 +136,32 @@ fun soundLevel(pcm: ShortArray): Float {
 
 private const val QUIET_DB = -60.0
 private const val LOUD_DB = -10.0
+
+/**
+ * Makes the baby's sound louder for the parent unit's speaker. The baby unit records without
+ * automatic gain, so a cry arrives around -30 dBFS, far quieter than other apps play: this adds
+ * [BOOST_DB], and rounds off what would go past [LIMIT_KNEE] of full scale, so loud cries soften
+ * instead of clipping harshly. Only for playback: the level and the cry alert use the sound as
+ * recorded. KEEP IN SYNC with the watch apps' SoundPlayer (wear/ and iosApp/BabyCameraWatch/).
+ */
+fun boostForPlayback(pcm: ShortArray): ShortArray = ShortArray(pcm.size) { boostSample(pcm[it]) }
+
+internal fun boostSample(sample: Short): Short {
+    val x = sample * BOOST_GAIN / 32_768.0
+    val magnitude = abs(x)
+    val limited = if (magnitude <= LIMIT_KNEE) {
+        magnitude
+    } else {
+        // Same slope as the straight part at the knee, then flattening out towards full scale.
+        LIMIT_KNEE + (1 - LIMIT_KNEE) * tanh((magnitude - LIMIT_KNEE) / (1 - LIMIT_KNEE))
+    }
+    return (sign(x) * limited * 32_767).roundToInt().toShort()
+}
+
+/** About 8 times louder. */
+private const val BOOST_DB = 18.0
+private val BOOST_GAIN = 10.0.pow(BOOST_DB / 20)
+private const val LIMIT_KNEE = 0.5
 
 /**
  * Turns microphone samples at any rate of at least 8 kHz into 8 kHz frames of

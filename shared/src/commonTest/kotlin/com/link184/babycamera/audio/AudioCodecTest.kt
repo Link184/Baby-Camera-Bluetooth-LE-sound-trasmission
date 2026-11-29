@@ -34,6 +34,28 @@ class AudioCodecTest {
         assertTrue(quiet < medium && medium < loud, "$quiet < $medium < $loud")
     }
 
+    // ---- Playback boost ----
+
+    @Test
+    fun boostMakesQuietSoundAboutEightTimesLouder() {
+        val quiet = tone(320, 1_000) // about -33 dBFS, like a cry across the room
+        val boosted = boostForPlayback(quiet)
+
+        val gain = rms(boosted.map { it.toInt() }) / rms(quiet.map { it.toInt() })
+        assertTrue(gain in 7.8..8.1, "gain $gain")
+        assertEquals(0, boostSample(0).toInt())
+    }
+
+    @Test
+    fun boostRoundsOffLoudSoundInsteadOfClipping() {
+        val samples = (-32_768..32_767 step 64).map { boostSample(it.toShort()).toInt() }
+
+        assertTrue(samples.zipWithNext().all { (a, b) -> a <= b }, "louder in, never quieter out")
+        assertTrue(samples.zipWithNext().all { (a, b) -> b - a < 600 }, "no jump where the rounding off starts")
+        assertTrue(boostSample(Short.MAX_VALUE) > 32_000 && boostSample(Short.MIN_VALUE) < -32_000, "no wrap-around")
+        assertEquals(-boostSample(20_000).toInt(), boostSample((-20_000).toShort()).toInt())
+    }
+
     // ---- Packets ----
 
     @Test

@@ -4,6 +4,11 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Log
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlin.math.tanh
 
 /**
  * Plays the baby unit's sound, relayed by the phone app, on the watch's speaker (or its Bluetooth
@@ -55,7 +60,7 @@ class SoundPlayer {
     /** One sound packet as the baby unit sent it; dropped if too much is already waiting. */
     fun play(packet: ByteArray) {
         val track = track ?: return
-        val pcm = AdpcmPacket.decode(packet) ?: return
+        val pcm = AdpcmPacket.decode(packet)?.let(PlaybackBoost::apply) ?: return
         written += track.write(pcm, 0, pcm.size, AudioTrack.WRITE_NON_BLOCKING).coerceAtLeast(0)
         if (!started && written >= PREFILL_SAMPLES) {
             track.play()
@@ -68,6 +73,23 @@ class SoundPlayer {
         const val SAMPLE_RATE = 8_000
         const val PREFILL_SAMPLES = SAMPLE_RATE / 2
         const val BUFFER_SAMPLES = SAMPLE_RATE * 3 / 2
+    }
+}
+
+/**
+ * Makes the baby's sound louder, as the phone app does (it is recorded quiet, without automatic
+ * gain): 18 dB, with loud cries rounded off instead of clipping. KEEP IN SYNC with
+ * boostForPlayback in shared/.../audio/AudioCodec.kt.
+ */
+internal object PlaybackBoost {
+    private val GAIN = 10.0.pow(18.0 / 20)
+    private const val KNEE = 0.5
+
+    fun apply(pcm: ShortArray): ShortArray = ShortArray(pcm.size) { i ->
+        val x = pcm[i] * GAIN / 32_768.0
+        val magnitude = abs(x)
+        val limited = if (magnitude <= KNEE) magnitude else KNEE + (1 - KNEE) * tanh((magnitude - KNEE) / (1 - KNEE))
+        (sign(x) * limited * 32_767).roundToInt().toShort()
     }
 }
 
