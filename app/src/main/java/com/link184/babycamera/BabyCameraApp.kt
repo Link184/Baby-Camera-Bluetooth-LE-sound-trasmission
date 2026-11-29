@@ -1,6 +1,7 @@
 package com.link184.babycamera
 
 import android.app.Application
+import android.media.AudioAttributes
 import android.os.Build
 import com.link184.babycamera.audio.AndroidAudioInput
 import com.link184.babycamera.audio.AndroidAudioOutput
@@ -28,6 +29,10 @@ class BabyCameraApp : Application() {
             link = SecureLink(AndroidBleLink(this), pairings, androidNoiseCrypto(), scope, deviceName = Build.MODEL),
             microphone = AndroidAudioInput(this),
             speaker = AndroidAudioOutput(),
+            alertSpeaker = AndroidAudioOutput(
+                usage = AudioAttributes.USAGE_NOTIFICATION_EVENT,
+                contentType = AudioAttributes.CONTENT_TYPE_SONIFICATION,
+            ),
             system = system,
             pairings = pairings,
             scope = scope,

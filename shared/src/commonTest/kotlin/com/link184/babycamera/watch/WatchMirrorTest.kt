@@ -64,7 +64,7 @@ class WatchMirrorTest {
         val link = FakePeerLink()
         val system = FakeSystem()
         val controller = MonitorController(
-            link, FakeMicrophone(), FakeSpeaker(), system, Pairings(FakeSecretStore()),
+            link, FakeMicrophone(), FakeSpeaker(), FakeSpeaker(), system, Pairings(FakeSecretStore()),
             scope.backgroundScope, scope.testScheduler.timeSource,
         )
         val watch = FakeWatch()

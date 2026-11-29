@@ -45,8 +45,9 @@ class MonitorControllerTest {
     ) {
         val microphone = FakeMicrophone()
         val speaker = FakeSpeaker()
+        val alertSpeaker = FakeSpeaker()
         val controller = MonitorController(
-            link, microphone, speaker, system, Pairings(secrets), scope.backgroundScope, scope.testScheduler.timeSource,
+            link, microphone, speaker, alertSpeaker, system, Pairings(secrets), scope.backgroundScope, scope.testScheduler.timeSource,
         )
     }
 
@@ -300,17 +301,36 @@ class MonitorControllerTest {
     }
 
     @Test
-    fun parentUnitPlaysTheLostSoundWhenTheBabyUnitDrops() = runTest {
+    fun parentUnitPlaysTheLostSoundWhenTheBabyUnitStaysGone() = runTest {
+        val phone = startedParent()
+        assertTrue(phone.alertSpeaker.running)
+        phone.link.join(babyUnit)
+        runCurrent()
+        phone.link.fail("gone")
+        advanceTimeBy(9_999)
+        assertTrue(phone.alertSpeaker.played.isEmpty(), "waits 10 seconds for the baby unit to come back")
+
+        advanceTimeBy(2)
+        assertTrue(phone.alertSpeaker.played.isNotEmpty(), "then starts")
+        assertTrue(phone.alertSpeaker.played.size < AlertSound.connectionLost.size / AUDIO_FRAME_SAMPLES, "not all at once")
+
+        advanceTimeBy(5_000)
+        assertContentEquals(AlertSound.connectionLost, phone.alertSpeaker.playedSamples())
+        assertTrue(phone.speaker.played.isEmpty(), "not on the speaker the baby is heard on")
+    }
+
+    @Test
+    fun noLostSoundWhenTheBabyUnitIsBackInTime() = runTest {
         val phone = startedParent()
         phone.link.join(babyUnit)
         runCurrent()
         phone.link.fail("gone")
+        advanceTimeBy(9_000)
+        phone.link.join(babyUnit)
         runCurrent()
-        assertTrue(phone.speaker.played.isNotEmpty(), "starts right away")
-        assertTrue(phone.speaker.played.size < AlertSound.connectionLost.size / AUDIO_FRAME_SAMPLES, "not all at once")
 
-        advanceTimeBy(5_000)
-        assertContentEquals(AlertSound.connectionLost, phone.speaker.playedSamples())
+        advanceTimeBy(20_000)
+        assertTrue(phone.alertSpeaker.played.isEmpty())
     }
 
     @Test
@@ -319,14 +339,14 @@ class MonitorControllerTest {
         phone.link.join(babyUnit)
         runCurrent()
         phone.link.fail("gone")
-        advanceTimeBy(300)
+        advanceTimeBy(10_300)
         phone.link.join(babyUnit)
         runCurrent()
-        val played = phone.speaker.played.size
+        val played = phone.alertSpeaker.played.size
 
         advanceTimeBy(5_000)
-        assertEquals(played, phone.speaker.played.size)
-        assertTrue(played < AlertSound.connectionLost.size / AUDIO_FRAME_SAMPLES)
+        assertEquals(played, phone.alertSpeaker.played.size)
+        assertTrue(played in 1 until AlertSound.connectionLost.size / AUDIO_FRAME_SAMPLES)
     }
 
     @Test
@@ -335,9 +355,10 @@ class MonitorControllerTest {
         phone.link.join(babyUnit)
         runCurrent()
         phone.controller.stop()
-        advanceTimeBy(5_000)
+        advanceTimeBy(20_000)
 
-        assertTrue(phone.speaker.played.isEmpty())
+        assertTrue(phone.alertSpeaker.played.isEmpty())
+        assertFalse(phone.alertSpeaker.running)
     }
 
     @Test
@@ -346,9 +367,9 @@ class MonitorControllerTest {
         phone.link.join(parentA)
         runCurrent()
         phone.link.leave(parentA)
-        advanceTimeBy(5_000)
+        advanceTimeBy(20_000)
 
-        assertTrue(phone.speaker.played.isEmpty())
+        assertTrue(phone.alertSpeaker.played.isEmpty())
     }
 
     @Test

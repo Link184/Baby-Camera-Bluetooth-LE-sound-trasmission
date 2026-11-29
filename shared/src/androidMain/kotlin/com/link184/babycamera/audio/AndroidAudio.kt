@@ -79,8 +79,15 @@ class AndroidAudioInput(private val context: Context) : AudioInput {
     }
 }
 
-/** Speaker through a streaming [AudioTrack] holding up to a second of sound. */
-class AndroidAudioOutput : AudioOutput {
+/**
+ * Speaker through a streaming [AudioTrack] holding up to a second of sound. [usage] picks the
+ * volume it follows: media for the baby's sound; for an alert, the notification usage, so it plays
+ * at the phone's notification volume and stays quiet when the phone is on silent.
+ */
+class AndroidAudioOutput(
+    private val usage: Int = AudioAttributes.USAGE_MEDIA,
+    private val contentType: Int = AudioAttributes.CONTENT_TYPE_SPEECH,
+) : AudioOutput {
 
     private var track: AudioTrack? = null
 
@@ -91,8 +98,8 @@ class AndroidAudioOutput : AudioOutput {
             track = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .setUsage(usage)
+                        .setContentType(contentType)
                         .build(),
                 )
                 .setAudioFormat(

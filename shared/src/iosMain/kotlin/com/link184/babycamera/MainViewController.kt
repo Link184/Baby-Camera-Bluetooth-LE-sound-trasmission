@@ -43,6 +43,7 @@ fun MainViewController(bridge: IosBleBridge, secrets: SecretStore, watch: IosWat
         ),
         microphone = IosAudioInput(),
         speaker = IosAudioOutput(),
+        alertSpeaker = IosAudioOutput(),
         system = IosMonitorSystem(),
         pairings = pairings,
         scope = scope,

@@ -51,8 +51,8 @@ data class Session(val role: MonitorRole, val longRange: Boolean, val unitId: St
  * every parent unit that joins (up to [com.link184.babycamera.link.MAX_LISTENERS]); each parent
  * unit plays the sound and alerts when it stays above [threshold]. Both sides ping each other once
  * a second, and parent units reconnect by themselves after drops, playing
- * [AlertSound.connectionLost] when one happens. The link test screen adds a
- * throughput test and a simulated audio stream on top of the same link.
+ * [AlertSound.connectionLost] when the baby unit stays gone for [LOST_SOUND_AFTER_MS]. The link
+ * test screen adds a throughput test and a simulated audio stream on top of the same link.
  *
  * Meant to live as long as the app process, not a screen, so it keeps going in the background.
  * Must be used from the main thread. Everything it touches comes in through the constructor, so
@@ -62,6 +62,11 @@ class MonitorController(
     val link: PeerLink,
     private val microphone: AudioInput,
     private val speaker: AudioOutput,
+    /**
+     * Parent unit: plays [AlertSound.connectionLost]. Kept apart from [speaker] so it can follow the
+     * system's alert volume rather than the volume the baby is listened to at.
+     */
+    private val alertSpeaker: AudioOutput,
     private val system: MonitorSystem,
     /** Which baby unit and parent units belong together; the link's keys come from here too. */
     val pairings: Pairings,
@@ -138,7 +143,7 @@ class MonitorController(
 
     private var streamJob: Job? = null
 
-    /** Feeding [AlertSound.connectionLost] to the speaker. */
+    /** Waiting out [LOST_SOUND_AFTER_MS], then feeding [AlertSound.connectionLost] to [alertSpeaker]. */
     private var lostSoundJob: Job? = null
 
     /** Peers whose throughput result hasn't come back yet. */
@@ -200,6 +205,9 @@ class MonitorController(
             log("FAILED: $audioError")
             return
         }
+        if (role == MonitorRole.Parent) {
+            alertSpeaker.start(AUDIO_SAMPLE_RATE)?.let { log("WARNING: no sound when the link is lost: $it") }
+        }
         val wanted = Session(role, longRange && link.supportsLongRange, unitId)
         session = wanted
         system.keepRunning(role)?.let { log("WARNING: may stop in the background: $it") }
@@ -233,6 +241,7 @@ class MonitorController(
         microphone.stop()
         stopLostSound()
         speaker.stop()
+        alertSpeaker.stop()
         level = null
         dismissAlert()
         system.stopRunning()
@@ -301,16 +310,19 @@ class MonitorController(
     }
 
     /**
-     * Parent unit: the baby unit is gone without this side asking for it. Written to the speaker a
-     * frame at a time, as the stream would be, a little ahead so a busy main thread doesn't cut it.
+     * Parent unit: the baby unit is gone without this side asking for it. If it isn't back within
+     * [LOST_SOUND_AFTER_MS], the sound is written a frame at a time, as the stream would be, a little
+     * ahead so a busy main thread doesn't cut it.
      */
-    private fun playLostSound() {
+    private fun playLostSoundLater() {
         lostSoundJob?.cancel()
         lostSoundJob = scope.launch {
+            delay(LOST_SOUND_AFTER_MS)
+            log("Baby unit still gone after ${LOST_SOUND_AFTER_MS / 1000}s - playing the lost sound")
             val sound = AlertSound.connectionLost
             var next = nowNanos()
             for (start in sound.indices step AUDIO_FRAME_SAMPLES) {
-                speaker.write(sound.copyOfRange(start, start + AUDIO_FRAME_SAMPLES))
+                alertSpeaker.write(sound.copyOfRange(start, start + AUDIO_FRAME_SAMPLES))
                 next += AUDIO_FRAME_MS * 1_000_000L
                 val wait = (next - nowNanos()) / 1_000_000 - LOST_SOUND_LEAD_MS
                 if (wait > 0) delay(wait)
@@ -363,7 +375,7 @@ class MonitorController(
         when (event) {
             is PeerEvent.Joined -> {
                 peers[peer.id] = PeerSession(peer)
-                stopLostSound() // the baby's sound is coming back
+                stopLostSound() // back in time, or the baby's sound is coming back
                 if (session?.role == MonitorRole.Baby) log("Parent unit ${peer.name} joined (${peers.size} listening)")
             }
 
@@ -387,7 +399,7 @@ class MonitorController(
                 if (session != null) {
                     drops++
                     log("LINK LOST to ${peer.name} (drop #$drops, ${peers.size} still connected)")
-                    if (session?.role == MonitorRole.Parent) playLostSound()
+                    if (session?.role == MonitorRole.Parent) playLostSoundLater()
                 }
             }
         }
@@ -500,6 +512,9 @@ class MonitorController(
         const val RECONNECT_DELAY_MS = 2_000L
         const val PING_INTERVAL_MS = 1_000L
         const val CAPTURE_QUEUE_FRAMES = 25 // 1 s of sound
+
+        /** The baby unit has to stay gone this long before [AlertSound.connectionLost] plays. */
+        const val LOST_SOUND_AFTER_MS = 10_000L
 
         /** How far [AlertSound.connectionLost] is written ahead of what the speaker plays. */
         const val LOST_SOUND_LEAD_MS = 200L
