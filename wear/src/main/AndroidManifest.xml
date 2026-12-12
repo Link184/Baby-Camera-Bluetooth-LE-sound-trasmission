@@ -3,7 +3,14 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- Playing the baby's sound with the screen off: see SoundService. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
+        android:name=".WatchApp"
         android:icon="@mipmap/ic_launcher"
         android:label="BabyCamera"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -17,11 +24,17 @@
         <activity
             android:name=".WatchActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".SoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>

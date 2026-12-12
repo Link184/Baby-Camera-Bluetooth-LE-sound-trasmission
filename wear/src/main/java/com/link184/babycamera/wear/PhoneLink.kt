@@ -19,13 +19,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 /**
- * The watch's side of [WatchProtocol]: follows the phone app's parent unit while the screen shows it.
- * Call [resume] and [pause] with the activity. Main thread only.
+ * The watch's side of [WatchProtocol]: follows the phone app's parent unit while the app is on
+ * screen, and with the sound on also after it leaves the screen, kept running by [SoundService],
+ * until the parent switches the sound off or the phone stops listening. Tell it with [setVisible]
+ * when the app shows. One per process ([WatchApp]); main thread only.
  */
-class PhoneLink(context: Context, private val scope: CoroutineScope) {
+class PhoneLink(private val context: Context, private val scope: CoroutineScope) {
     private val prefs = context.getSharedPreferences("watch", Context.MODE_PRIVATE)
     private val player = SoundPlayer()
-    private var resumed = false
+
+    /** The app is on screen. */
+    private var visible = false
+
+    /** The link to the phone runs: while [visible], and while [serviceOn]. */
+    private var linked = false
+
+    /** [SoundService] was started and not yet stopped. */
+    private var serviceOn = false
 
     /** Whether the watch plays the sound too; remembered. */
     var soundOn by mutableStateOf(prefs.getBoolean(KEY_SOUND, false))
@@ -56,7 +66,7 @@ class PhoneLink(context: Context, private val scope: CoroutineScope) {
     private val dataListener = DataClient.OnDataChangedListener { events ->
         for (event in events) {
             if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == WatchProtocol.STATE_PATH) {
-                state = WatchProtocol.State.from(DataMapItem.fromDataItem(event.dataItem).dataMap)
+                onState(WatchProtocol.State.from(DataMapItem.fromDataItem(event.dataItem).dataMap))
             }
         }
     }
@@ -69,9 +79,65 @@ class PhoneLink(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    fun resume() {
-        resumed = true
-        if (soundOn) player.start()
+    /** Call with the activity's onResume (true) and onPause (false). */
+    fun setVisible(visible: Boolean) {
+        this.visible = visible
+        update()
+    }
+
+    fun toggleSound() = setSound(!soundOn)
+
+    /** From [SoundService]'s notification. */
+    fun stopSound() = setSound(false)
+
+    /**
+     * Whether the sound should go on behind the watch face: the parent switched it on, and the phone
+     * hasn't said it stopped listening (unknown counts as listening).
+     */
+    val wantsService: Boolean
+        get() = soundOn && state?.listening != false
+
+    /** [SoundService] ended, whether [update] stopped it or Android did. */
+    fun onServiceGone() {
+        if (!serviceOn) return
+        serviceOn = false
+        // While on screen, starting it again is up to the next change; from the background it can't be.
+        if (!visible) update()
+    }
+
+    fun dismissAlert() {
+        scope.launch { for (phone in phones()) send(phone, WatchProtocol.DISMISS_PATH) }
+    }
+
+    private fun setSound(on: Boolean) {
+        if (on == soundOn) return
+        soundOn = on
+        prefs.edit().putBoolean(KEY_SOUND, soundOn).apply()
+        update()
+        if (!linked) return
+        val watching = WatchProtocol.encodeWatching(soundOn)
+        scope.launch { for (phone in phones()) send(phone, WatchProtocol.WATCHING_PATH, watching) }
+    }
+
+    private fun onState(state: WatchProtocol.State) {
+        this.state = state
+        update()
+    }
+
+    /** Starts and stops the service, the link and the player for the current state. */
+    private fun update() {
+        if (wantsService && !serviceOn && visible) serviceOn = SoundService.start(context)
+        if (!wantsService && serviceOn) {
+            serviceOn = false
+            SoundService.stop(context)
+        }
+        val link = visible || serviceOn
+        if (link && !linked) startLink() else if (!link && linked) stopLink()
+        if (linked && soundOn) player.start() else player.stop()
+    }
+
+    private fun startLink() {
+        linked = true
         dataClient.addListener(dataListener)
         messageClient.addListener(messageListener)
         job = scope.launch {
@@ -86,26 +152,12 @@ class PhoneLink(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    fun pause() {
-        resumed = false
-        player.stop()
+    private fun stopLink() {
+        linked = false
         job?.cancel()
         dataClient.removeListener(dataListener)
         messageClient.removeListener(messageListener)
         scope.launch { for (phone in phones()) send(phone, WatchProtocol.STOPPED_WATCHING_PATH) }
-    }
-
-    fun toggleSound() {
-        soundOn = !soundOn
-        prefs.edit().putBoolean(KEY_SOUND, soundOn).apply()
-        if (!resumed) return
-        if (soundOn) player.start() else player.stop()
-        val watching = WatchProtocol.encodeWatching(soundOn)
-        scope.launch { for (phone in phones()) send(phone, WatchProtocol.WATCHING_PATH, watching) }
-    }
-
-    fun dismissAlert() {
-        scope.launch { for (phone in phones()) send(phone, WatchProtocol.DISMISS_PATH) }
     }
 
     /** The latest state the phone sent, possibly while this app wasn't open. */
@@ -119,7 +171,7 @@ class PhoneLink(context: Context, private val scope: CoroutineScope) {
         }
         try {
             items.firstOrNull { it.uri.path == WatchProtocol.STATE_PATH }?.let {
-                state = WatchProtocol.State.from(DataMapItem.fromDataItem(it).dataMap)
+                onState(WatchProtocol.State.from(DataMapItem.fromDataItem(it).dataMap))
             }
         } finally {
             items.release()

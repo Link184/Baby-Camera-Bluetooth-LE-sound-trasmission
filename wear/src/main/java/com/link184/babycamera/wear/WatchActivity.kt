@@ -1,5 +1,8 @@
 package com.link184.babycamera.wear
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -18,11 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
@@ -31,33 +33,44 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * Shows what the parent unit on the phone hears, plays it too if the parent switches the sound on,
- * and lets the parent dismiss its crying alert.
+ * Shows what the parent unit on the phone hears, plays it too if the parent switches the sound on
+ * (and keeps playing it after the screen turns off, see [SoundService]), and lets the parent dismiss
+ * its crying alert.
  */
 class WatchActivity : ComponentActivity() {
-    private lateinit var phone: PhoneLink
+    private val phone get() = (application as WatchApp).phone
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        phone = PhoneLink(this, lifecycleScope)
         setContent {
-            MaterialTheme { WatchScreen(phone) }
+            MaterialTheme { WatchScreen(phone, onToggleSound = ::toggleSound) }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        phone.resume()
+        phone.setVisible(true)
     }
 
     override fun onPause() {
-        phone.pause()
+        phone.setVisible(false)
         super.onPause()
+    }
+
+    private fun toggleSound() {
+        phone.toggleSound()
+        // For SoundService's notification; the sound plays in the background without it too.
+        if (phone.soundOn &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
     }
 }
 
 @Composable
-private fun WatchScreen(phone: PhoneLink) {
+private fun WatchScreen(phone: PhoneLink, onToggleSound: () -> Unit) {
     // Ticks so "nothing from the phone for a while" shows without any new message arriving.
     val now by produceState(SystemClock.elapsedRealtime()) {
         while (true) {
@@ -72,7 +85,7 @@ private fun WatchScreen(phone: PhoneLink) {
         phone.phoneInReach == false -> Message("Phone out of reach", "Keep your phone closer to the watch.")
         !heardRecently -> Message("Waiting for the phone", "Open BabyCamera on your phone.")
         state == null || !state.listening -> Message(state?.status ?: "Not listening", "Start the parent unit on your phone.")
-        else -> Monitor(state, phone.level, phone.soundOn, onToggleSound = phone::toggleSound, onDismiss = phone::dismissAlert)
+        else -> Monitor(state, phone.level, phone.soundOn, onToggleSound = onToggleSound, onDismiss = phone::dismissAlert)
     }
 }
 
