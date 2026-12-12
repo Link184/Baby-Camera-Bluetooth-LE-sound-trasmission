@@ -10,9 +10,10 @@ struct WatchView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             content(now: context.date)
         }
-        .onAppear { phone.resume() }
+        .onAppear { phone.setOnScreen(scenePhase != .background) }
+        // Wrist down is .inactive: the app stays frontmost and keeps going.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { phone.resume() } else { phone.pause() }
+            phone.setOnScreen(phase != .background)
         }
     }
 

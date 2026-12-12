@@ -6,8 +6,9 @@ import WatchConnectivity
 ///
 /// - The parent unit's state goes in the application context: WatchConnectivity keeps the latest
 ///   one and hands it to the watch app whenever it runs.
-/// - The sound level goes as messages, only while the watch app is on screen: it sends "watching"
-///   every 10 seconds then, and "stopped" when it leaves. "watching" says whether the watch has its
+/// - The sound level goes as messages, only while the watch app runs (on screen, or in the
+///   background playing the sound): it sends "watching" every 10 seconds then, and "stopped" when it
+///   stops. "watching" says whether the watch has its
 ///   sound on; if so, the messages carry the sound too ("sound": packets in the shared code's
 ///   `encodeSoundBatch` format).
 /// - "dismiss" from the watch dismisses the crying alert.

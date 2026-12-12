@@ -1,8 +1,11 @@
 import Foundation
+import MediaPlayer
 import WatchConnectivity
 
 /// The watch side of the link to the iPhone app (WatchBridge.swift there; keys and message types
-/// must match). Call `resume()` and `pause()` as the screen comes and goes. Main thread only.
+/// must match). Runs while the app is on screen (wrist down included), and with the sound on also in
+/// the background, as long as the sound has a background route (see `SoundPlayer`) and the iPhone
+/// hasn't said it stopped listening. Tell it with `setOnScreen(_:)`. Main thread only.
 final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     struct State {
         let listening: Bool
@@ -27,44 +30,78 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     /// Whether the watch plays the sound too; remembered.
     @Published private(set) var soundOn = UserDefaults.standard.bool(forKey: "sound")
 
+    /// Runs while the link does.
     private var timer: Timer?
     private let player = SoundPlayer()
 
+    /// The app is active, or frontmost with the wrist down; not in the background.
+    private var onScreen = false
+
     override init() {
         super.init()
+        player.onStarted = { [weak self] in self?.update() }
+        // Now Playing (shown on the watch while the sound plays in the background): pause stops it.
+        let commands = MPRemoteCommandCenter.shared()
+        for command in [commands.pauseCommand, commands.stopCommand, commands.togglePlayPauseCommand] {
+            command.addTarget { [weak self] _ in
+                DispatchQueue.main.async { self?.setSound(false) }
+                return .success
+            }
+        }
+        commands.playCommand.isEnabled = false
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
         }
     }
 
-    func resume() {
-        guard timer == nil else { return }
-        if soundOn { player.start() }
-        send("watching")
-        // The iPhone sends the level for 25 s after each "watching".
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            self?.send("watching")
-        }
-    }
-
-    func pause() {
-        timer?.invalidate()
-        timer = nil
-        player.stop()
-        send("stopped")
+    /// Call with every scene phase change: true unless the phase is `.background`.
+    func setOnScreen(_ onScreen: Bool) {
+        self.onScreen = onScreen
+        update()
     }
 
     func toggleSound() {
-        soundOn.toggle()
-        UserDefaults.standard.set(soundOn, forKey: "sound")
-        guard timer != nil else { return } // not on screen: applied on resume()
-        if soundOn { player.start() } else { player.stop() }
-        send("watching")
+        setSound(!soundOn)
     }
 
     func dismiss() {
         send("dismiss")
+    }
+
+    private func setSound(_ on: Bool) {
+        guard on != soundOn else { return }
+        soundOn = on
+        UserDefaults.standard.set(soundOn, forKey: "sound")
+        update()
+        if timer != nil { send("watching") }
+    }
+
+    /// Whether to go on behind the watch face.
+    private var playsInBackground: Bool {
+        soundOn && player.playsInBackground && state?.listening != false
+    }
+
+    /// Starts and stops the link and the player for the current state.
+    private func update() {
+        let run = onScreen || playsInBackground
+        if run && timer == nil {
+            send("watching")
+            // The iPhone sends the level for 25 s after each "watching".
+            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+                self?.send("watching")
+            }
+        } else if !run && timer != nil {
+            timer?.invalidate()
+            timer = nil
+            send("stopped")
+        }
+        if timer != nil && soundOn { player.start() } else { player.stop() }
+        var nowPlaying: [String: Any]?
+        if timer != nil && player.playsInBackground {
+            nowPlaying = [MPMediaItemPropertyTitle: "Baby's sound", MPNowPlayingInfoPropertyIsLiveStream: true]
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlaying
     }
 
     private func send(_ type: String) {
@@ -82,6 +119,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
             crying: context["crying"] as? Bool ?? false,
             threshold: (context["threshold"] as? NSNumber)?.floatValue ?? 0.5
         )
+        update()
     }
 
     // MARK: - WCSessionDelegate (called on a background queue)
@@ -92,7 +130,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async {
             self.apply(context)
             self.phoneReachable = reachable
-            if self.timer != nil { self.send("watching") } // resume() came before activation
+            if self.timer != nil { self.send("watching") } // started before activation
         }
     }
 

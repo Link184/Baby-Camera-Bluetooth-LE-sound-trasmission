@@ -1,8 +1,13 @@
 import AVFoundation
 
-/// Plays the baby unit's sound, relayed by the iPhone app, on the watch's speaker (or its Bluetooth
-/// headphones). The iPhone sends it in bursts 4 times a second, so after a start or a gap playback
-/// waits until `prefill` seconds are queued. Main thread only.
+/// Plays the baby unit's sound, relayed by the iPhone app, on Bluetooth headphones or the watch's
+/// speaker. The iPhone sends it in bursts 4 times a second, so after a start or a gap playback waits
+/// until `prefill` seconds are queued. Main thread only.
+///
+/// It asks for long-form audio first, which keeps playing after the app leaves the screen (with the
+/// audio background mode in Info.plist). watchOS gives that only to a Bluetooth route, and offers to
+/// connect headphones if none is; if the parent cancels, the sound plays on the watch's speaker, but
+/// then only while the app is on screen (wrist down included, until the watch returns to the clock).
 final class SoundPlayer {
     private static let sampleRate = 8_000.0
     private static let prefill = 0.5
@@ -18,14 +23,63 @@ final class SoundPlayer {
     /// Held back until there's enough to start without gaps.
     private var waiting: [AVAudioPCMBuffer] = []
 
-    /// Counts starts, so buffers finishing after a stop don't count against the next start.
+    /// Counts starts, so buffers finishing after a stop, or an activation answered after one, don't
+    /// count for the next start.
     private var generation = 0
 
+    /// Between `start()` and `stop()`.
+    private var started = false
+
+    /// Whether the sound goes on with the app in the background: it got a long-form audio route.
+    private(set) var playsInBackground = false
+
+    /// Called when a start has settled, i.e. when `playsInBackground` may have changed.
+    var onStarted: (() -> Void)?
+
     func start() {
+        guard !started else { return }
+        started = true
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [])
+        } catch {
+            print("No long-form audio: \(error)")
+            startOnSpeaker()
+            return
+        }
+        let generation = generation
+        // Shows a picker to connect headphones if none is; fails if the parent cancels it.
+        session.activate(options: []) { [weak self] active, error in
+            DispatchQueue.main.async {
+                guard let self, self.generation == generation else { return }
+                if active {
+                    self.playsInBackground = true
+                    self.startEngine()
+                } else {
+                    print("No Bluetooth route, playing on the speaker: \(String(describing: error))")
+                    self.startOnSpeaker()
+                }
+                self.onStarted?()
+            }
+        }
+    }
+
+    /// Plays only while the app is on screen.
+    private func startOnSpeaker() {
+        playsInBackground = false
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, policy: .default, options: [])
+            try session.setActive(true)
+            startEngine()
+        } catch {
+            print("Couldn't start the sound: \(error)")
+        }
+    }
+
+    private func startEngine() {
         guard engine == nil else { return }
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-            try AVAudioSession.sharedInstance().setActive(true)
             let engine = AVAudioEngine()
             let player = AVAudioPlayerNode()
             engine.attach(player)
@@ -40,6 +94,8 @@ final class SoundPlayer {
     }
 
     func stop() {
+        started = false
+        playsInBackground = false
         player?.stop()
         engine?.stop()
         engine = nil
