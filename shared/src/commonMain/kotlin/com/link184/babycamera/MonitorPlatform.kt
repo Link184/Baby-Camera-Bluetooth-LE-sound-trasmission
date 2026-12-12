@@ -12,6 +12,12 @@ interface AudioInput {
     fun start(onSamples: (samples: ShortArray, count: Int, sampleRate: Int) -> Unit): String?
 
     fun stop()
+
+    /**
+     * Whether [start] still works after a [stop] with the app in the background. If so, the baby
+     * unit turns the microphone off while no parent unit is listening.
+     */
+    val canRestartInBackground: Boolean get() = true
 }
 
 /** The speaker on the parent unit. */

@@ -103,8 +103,11 @@ class FakePeerLink(override val supportsLongRange: Boolean = false) : PeerLink {
 class FakeMicrophone(var startError: String? = null) : AudioInput {
     private var onSamples: ((ShortArray, Int, Int) -> Unit)? = null
     val running get() = onSamples != null
+    var starts = 0
+    override var canRestartInBackground = true
 
     override fun start(onSamples: (samples: ShortArray, count: Int, sampleRate: Int) -> Unit): String? {
+        starts++
         if (startError == null) this.onSamples = onSamples
         return startError
     }

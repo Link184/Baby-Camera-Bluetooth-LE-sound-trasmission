@@ -185,7 +185,11 @@ private fun ColumnScope.RunningScreen(
 
     if (controller.crying) CryingBanner(onDismiss = controller::dismissAlert)
 
-    LevelMeter(controller.level, threshold = if (role == MonitorRole.Parent) controller.threshold else null)
+    LevelMeter(
+        controller.level,
+        threshold = if (role == MonitorRole.Parent) controller.threshold else null,
+        silentText = if (role == MonitorRole.Baby && !controller.microphoneOn) "Microphone off until a parent unit connects" else "Sound level: no sound yet",
+    )
     if (role == MonitorRole.Parent) {
         Text(
             "Alert me when the sound stays above ${percent(controller.threshold)} for about a second",
@@ -324,12 +328,12 @@ private fun CryingBanner(onDismiss: () -> Unit) {
 
 /** Live sound level, with a mark at [threshold] when there is one. */
 @Composable
-private fun LevelMeter(level: Float?, threshold: Float?) {
+private fun LevelMeter(level: Float?, threshold: Float?, silentText: String) {
     val value = level ?: 0f
     val loud = threshold != null && value >= threshold
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            if (level == null) "Sound level: no sound yet" else "Sound level: ${percent(value)}",
+            if (level == null) silentText else "Sound level: ${percent(value)}",
             style = MaterialTheme.typography.bodyMedium,
         )
         Box(Modifier.fillMaxWidth().height(14.dp)) {

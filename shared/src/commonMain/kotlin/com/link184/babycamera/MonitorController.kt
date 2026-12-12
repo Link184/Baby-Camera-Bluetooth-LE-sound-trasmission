@@ -49,7 +49,8 @@ data class Session(val role: MonitorRole, val longRange: Boolean, val unitId: St
 
 /**
  * Runs the baby monitor. The baby unit hosts the Bluetooth link and streams its microphone to
- * every parent unit that joins (up to [com.link184.babycamera.link.MAX_LISTENERS]); each parent
+ * every parent unit that joins (up to [com.link184.babycamera.link.MAX_LISTENERS]), turning the
+ * microphone off once none has been connected for [MIC_IDLE_MS] (Bluetooth stays on); each parent
  * unit plays the sound and alerts when it stays above [threshold]. Both sides ping each other once
  * a second, and parent units reconnect by themselves after drops, playing
  * [AlertSound.connectionLost] when the baby unit stays gone for [LOST_SOUND_AFTER_MS]. The link
@@ -114,6 +115,10 @@ class MonitorController(
         private set
     var crying by mutableStateOf(false)
         private set
+
+    /** Baby unit: whether the microphone is recording; off while no parent unit is listening. */
+    var microphoneOn by mutableStateOf(false)
+        private set
     var startError by mutableStateOf<String?>(null)
         private set
 
@@ -139,6 +144,9 @@ class MonitorController(
     /** Encoded sound from the microphone thread; drops the oldest when the link can't keep up. */
     private val captured = Channel<ByteArray>(CAPTURE_QUEUE_FRAMES, BufferOverflow.DROP_OLDEST)
     private var senderJob: Job? = null
+
+    /** Waiting out [MIC_IDLE_MS] with no parent unit, then turning the microphone off. */
+    private var micIdleJob: Job? = null
     private val loudness = LoudnessDetector(LOUD_WINDOW_FRAMES, LOUD_FRAMES_NEEDED)
     private var lastAlertNanos: Long? = null
 
@@ -213,6 +221,8 @@ class MonitorController(
         session = wanted
         system.keepRunning(role)?.let { log("WARNING: may stop in the background: $it") }
         log("Started as the ${if (role == MonitorRole.Baby) "baby" else "parent"} unit")
+        // Opened above, in the foreground, so a problem shows on this screen; off again if nobody joins.
+        if (role == MonitorRole.Baby) stopMicrophoneLater()
         link.start(role.linkRole, wanted.longRange, unitId)
     }
 
@@ -237,9 +247,9 @@ class MonitorController(
         session = null
         link.stop()
         forgetPeers()
-        senderJob?.cancel()
-        senderJob = null
-        microphone.stop()
+        micIdleJob?.cancel()
+        micIdleJob = null
+        stopMicrophone()
         stopLostSound()
         speaker.stop()
         alertSpeaker.stop()
@@ -343,6 +353,7 @@ class MonitorController(
         val adpcm = AdpcmState()
         val assembler = FrameAssembler { pcm -> captured.trySend(AudioPacket.encode(seq++, pcm, adpcm)) }
         microphone.start(assembler::add)?.let { return it }
+        microphoneOn = true
         senderJob = scope.launch {
             for (payload in captured) {
                 level = AudioPacket.levelOf(payload)
@@ -351,6 +362,36 @@ class MonitorController(
             }
         }
         return null
+    }
+
+    private fun stopMicrophone() {
+        senderJob?.cancel()
+        senderJob = null
+        microphone.stop()
+        microphoneOn = false
+        level = null
+    }
+
+    /** Baby unit, with no parent unit connected: the microphone goes off unless one joins within [MIC_IDLE_MS]. */
+    private fun stopMicrophoneLater() {
+        if (!microphone.canRestartInBackground) return
+        micIdleJob?.cancel()
+        micIdleJob = scope.launch {
+            delay(MIC_IDLE_MS)
+            micIdleJob = null
+            if (!microphoneOn) return@launch
+            stopMicrophone()
+            log("No parent unit for ${MIC_IDLE_MS / 1000}s - microphone off until one connects")
+        }
+    }
+
+    /** Baby unit: a parent unit joined. */
+    private fun ensureMicrophone() {
+        micIdleJob?.cancel()
+        micIdleJob = null
+        if (microphoneOn) return
+        val error = startMicrophone()
+        if (error == null) log("Microphone on") else log("WARNING: microphone failed, the parent unit hears nothing: $error")
     }
 
     /** To every connected peer; a congested one misses it. */
@@ -377,7 +418,10 @@ class MonitorController(
             is PeerEvent.Joined -> {
                 peers[peer.id] = PeerSession(peer)
                 stopLostSound() // back in time, or the baby's sound is coming back
-                if (session?.role == MonitorRole.Baby) log("Parent unit ${peer.name} joined (${peers.size} listening)")
+                if (session?.role == MonitorRole.Baby) {
+                    log("Parent unit ${peer.name} joined (${peers.size} listening)")
+                    ensureMicrophone()
+                }
             }
 
             is PeerEvent.Data -> {
@@ -401,6 +445,7 @@ class MonitorController(
                     drops++
                     log("LINK LOST to ${peer.name} (drop #$drops, ${peers.size} still connected)")
                     if (session?.role == MonitorRole.Parent) playLostSoundLater()
+                    if (session?.role == MonitorRole.Baby && peers.isEmpty()) stopMicrophoneLater()
                 }
             }
         }
@@ -513,6 +558,9 @@ class MonitorController(
         const val RECONNECT_DELAY_MS = 2_000L
         const val PING_INTERVAL_MS = 1_000L
         const val CAPTURE_QUEUE_FRAMES = 25 // 1 s of sound
+
+        /** Baby unit: the microphone stays on this long after the last parent unit leaves, or after start. */
+        const val MIC_IDLE_MS = 30_000L
 
         /** The baby unit has to stay gone this long before [AlertSound.connectionLost] plays. */
         const val LOST_SOUND_AFTER_MS = 10_000L

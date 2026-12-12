@@ -27,6 +27,9 @@ class IosAudioInput : AudioInput {
 
     private var engine: AVAudioEngine? = null
 
+    /** iOS won't start recording from the background, and the running recording keeps the app alive. */
+    override val canRestartInBackground: Boolean get() = false
+
     override fun start(onSamples: (samples: ShortArray, count: Int, sampleRate: Int) -> Unit): String? {
         stop()
         val session = AVAudioSession.sharedInstance()

@@ -144,6 +144,115 @@ class MonitorControllerTest {
         assertNotNull(phone.controller.level, "the meter still moves")
     }
 
+    // ---- Microphone only while someone listens ----
+
+    @Test
+    fun microphoneGoesOffWhenNobodyJoinsAfterStart() = runTest {
+        val phone = startedBaby()
+        assertTrue(phone.microphone.running, "opened at start, so a problem shows right away")
+
+        advanceTimeBy(29_999)
+        assertTrue(phone.microphone.running)
+        advanceTimeBy(2)
+        assertFalse(phone.microphone.running)
+        assertFalse(phone.controller.microphoneOn)
+        assertNull(phone.controller.level)
+        assertTrue(phone.link.stops == 0, "Bluetooth stays on")
+    }
+
+    @Test
+    fun microphoneComesBackWhenAParentJoins() = runTest {
+        val phone = startedBaby()
+        advanceTimeBy(31_000)
+        assertFalse(phone.microphone.running)
+
+        phone.link.join(parentA)
+        runCurrent()
+        assertTrue(phone.microphone.running)
+        assertEquals(2, phone.microphone.starts)
+
+        phone.microphone.hear(tone(amplitude = 8_000))
+        runCurrent()
+        assertEquals(1, phone.link.offeredTo(parentA, Frame.AUDIO).size)
+    }
+
+    @Test
+    fun microphoneStaysOnWhileAnyParentListens() = runTest {
+        val phone = startedBaby()
+        phone.link.join(parentA)
+        phone.link.join(parentB)
+        runCurrent()
+        phone.link.leave(parentA)
+        advanceTimeBy(60_000)
+
+        assertTrue(phone.microphone.running)
+        assertEquals(1, phone.microphone.starts)
+    }
+
+    @Test
+    fun microphoneGoesOffAfterTheLastParentLeaves() = runTest {
+        val phone = startedBaby()
+        phone.link.join(parentA)
+        runCurrent()
+        phone.link.leave(parentA)
+        advanceTimeBy(29_000)
+        assertTrue(phone.microphone.running)
+
+        advanceTimeBy(2_000)
+        assertFalse(phone.microphone.running)
+    }
+
+    @Test
+    fun aQuickReconnectKeepsTheMicrophoneRunning() = runTest {
+        val phone = startedBaby()
+        phone.link.join(parentA)
+        runCurrent()
+        phone.link.leave(parentA)
+        advanceTimeBy(10_000)
+        phone.link.join(parentA)
+        advanceTimeBy(60_000)
+
+        assertTrue(phone.microphone.running)
+        assertEquals(1, phone.microphone.starts)
+    }
+
+    @Test
+    fun microphoneThatCantRestartInTheBackgroundStaysOn() = runTest {
+        val phone = Phone(this)
+        phone.microphone.canRestartInBackground = false
+        phone.controller.start(MonitorRole.Baby)
+        advanceTimeBy(60_000)
+
+        assertTrue(phone.microphone.running)
+    }
+
+    @Test
+    fun microphoneFailingWhenAParentJoinsIsTriedAgainOnTheNextJoin() = runTest {
+        val phone = startedBaby()
+        advanceTimeBy(31_000)
+        phone.microphone.startError = "busy"
+        phone.link.join(parentA)
+        runCurrent()
+        assertFalse(phone.microphone.running)
+        assertTrue(phone.controller.logLines.any { "microphone failed" in it })
+
+        phone.microphone.startError = null
+        phone.link.join(parentB)
+        runCurrent()
+        assertTrue(phone.microphone.running)
+    }
+
+    @Test
+    fun stoppingTurnsTheMicrophoneOff() = runTest {
+        val phone = startedBaby()
+        phone.link.join(parentA)
+        runCurrent()
+        phone.controller.stop()
+
+        assertFalse(phone.microphone.running)
+        assertFalse(phone.controller.microphoneOn)
+    }
+
     @Test
     fun repliesToEachPeersPingOnlyToThatPeer() = runTest {
         val phone = startedBaby()
